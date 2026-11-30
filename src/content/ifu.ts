@@ -161,7 +161,7 @@ export const IFUS: Ifu[] = [
       en: "For tests with upper-arm blood collection using the Tasso+ device. Here you find our step-by-step instructions and the manufacturers' instructions for use for every part of the kit.",
     },
     related: { href: "/pages/tasso", label: { de: "Mehr zu Tasso+", en: "More about Tasso+" } },
-    updated: "2026-11-04",
+    updated: "2026-11-30",
     groups: [
       {
         title: GROUP.tasso,
@@ -187,8 +187,8 @@ export const IFUS: Ifu[] = [
             manufacturer: "Becton, Dickinson and Company, USA; EU-Bev.: Becton Dickinson Ireland Ltd.",
             marking: "IVD, CE",
             usage: "BD Microtainer® Röhrchen werden verwendet, um kapilläre Blutproben zu sammeln, zu transportieren und aufzubewahren.",
-            // separate BD IFU for the EDTA tube, not yet available
-            ifu: { required: true },
+            // BD IFU for the K2EDTA tube, REF 365975 (VDP40478(01), 2022-02, German)
+            ifu: { required: true, href: "/ifu/tasso/bd-microtainer-k2edta-gebrauchsanweisung-de.pdf", version: "REF 365975, Version 01, 2022-02" },
           },
           SOFT_ZELLIN,
           DERMAPLAST,
