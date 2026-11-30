@@ -774,8 +774,23 @@ export async function fetchCart(id: string, locale: Locale, buyerIp?: string | n
 export type CartLineInput = { merchandiseId: string; quantity: number; sellingPlanId?: string; attributes?: { key: string; value: string }[] };
 
 const CART_CREATE = /* GraphQL */ `
-  mutation CartCreate($lines: [CartLineInput!], ${CTX_VARS}) ${CTX} {
-    cartCreate(input: { lines: $lines, buyerIdentity: { countryCode: $country } }) {
+  mutation CartCreate($lines: [CartLineInput!], $attributes: [AttributeInput!], ${CTX_VARS}) ${CTX} {
+    cartCreate(input: { lines: $lines, attributes: $attributes, buyerIdentity: { countryCode: $country } }) {
+      cart {
+        ...CartFields
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+  ${CART_FRAGMENT}
+`;
+
+const CART_ATTRIBUTES_UPDATE = /* GraphQL */ `
+  mutation CartAttributesUpdate($cartId: ID!, $attributes: [AttributeInput!]!, ${CTX_VARS}) ${CTX} {
+    cartAttributesUpdate(cartId: $cartId, attributes: $attributes) {
       cart {
         ...CartFields
       }
@@ -857,14 +872,33 @@ function unwrap(result: CartMutation): Cart {
   return cart;
 }
 
-export async function createCart(lines: CartLineInput[], locale: Locale, buyerIp?: string | null, country: string = DEFAULT_SHIP_COUNTRY): Promise<Cart> {
+export type CartAttribute = { key: string; value: string };
+
+export async function createCart(
+  lines: CartLineInput[],
+  locale: Locale,
+  buyerIp?: string | null,
+  country: string = DEFAULT_SHIP_COUNTRY,
+  attributes: CartAttribute[] = [],
+): Promise<Cart> {
   const data = await shopifyFetch<{ cartCreate: CartMutation }>(CART_CREATE, {
-    variables: { lines, country },
+    variables: { lines, country, attributes },
     locale,
     cache: "no-store",
     buyerIp,
   });
   return unwrap(data.cartCreate);
+}
+
+/** Sets the cart's attributes (Shopify replaces the whole list) */
+export async function updateCartAttributes(cartId: string, attributes: CartAttribute[], locale: Locale, buyerIp?: string | null, country: string = DEFAULT_SHIP_COUNTRY): Promise<Cart> {
+  const data = await shopifyFetch<{ cartAttributesUpdate: CartMutation }>(CART_ATTRIBUTES_UPDATE, {
+    variables: { cartId, attributes, country },
+    locale,
+    cache: "no-store",
+    buyerIp,
+  });
+  return unwrap(data.cartAttributesUpdate);
 }
 
 export async function addCartLines(cartId: string, lines: CartLineInput[], locale: Locale, buyerIp?: string | null, country: string = DEFAULT_SHIP_COUNTRY): Promise<Cart> {

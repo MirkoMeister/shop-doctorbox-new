@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { BLOG_BASE, GUIDE_BASE } from "@/lib/content/guides";
 import { legacyTarget } from "@/lib/legacy-urls";
+import { AI_SOURCE_COOKIE, aiSource, encodeAiSource } from "@/lib/cart/ai-source";
 
 /**
  * URL strategy (mirrors the old Shopify store so rankings carry over):
@@ -13,20 +14,37 @@ import { legacyTarget } from "@/lib/legacy-urls";
  *  - internal routing happens under /[locale], so "/" is rewritten to "/de"
  */
 export function proxy(request: NextRequest) {
+  const response = route(request);
+  // First page of a visit from an AI assistant: remember the assistant for the cart (lib/cart/ai-source.ts).
+  // Session cookie, first source wins; only for pages, never for files or API calls.
+  if (!request.cookies.has(AI_SOURCE_COOKIE) && !isAsset(request.nextUrl.pathname)) {
+    const source = aiSource(request.nextUrl.searchParams.get("utm_source"), request.headers.get("referer"));
+    if (source) {
+      response.cookies.set(AI_SOURCE_COOKIE, encodeAiSource(source, request.nextUrl.pathname), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+      });
+    }
+  }
+  return response;
+}
+
+const isAsset = (pathname: string) =>
+  pathname.startsWith("/_next") ||
+  pathname.startsWith("/api") ||
+  pathname.startsWith("/.well-known") ||
+  pathname.startsWith("/brand") ||
+  pathname === "/sitemap.xml" ||
+  pathname === "/robots.txt" ||
+  /\.[a-z0-9]+$/i.test(pathname);
+
+function route(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
 
   // Static files, Next internals and API routes pass through
-  if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/api") ||
-    pathname.startsWith("/.well-known") ||
-    pathname.startsWith("/brand") ||
-    pathname === "/sitemap.xml" ||
-    pathname === "/robots.txt" ||
-    /\.[a-z0-9]+$/i.test(pathname)
-  ) {
-    return NextResponse.next();
-  }
+  if (isAsset(pathname)) return NextResponse.next();
 
   const redirect = (to: string, keepSearch = true) => {
     const url = request.nextUrl.clone();

@@ -177,6 +177,8 @@ export type Cart = {
   totalQuantity: number;
   /** codes on the cart; `applicable` false means Shopify rejected it */
   discountCodes: { code: string; applicable: boolean }[];
+  /** notes on the cart that Shopify copies to the order (e.g. the AI assistant the visit came from) */
+  attributes: { key: string; value: string | null }[];
   cost: {
     subtotalAmount: Money;
     totalAmount: Money;

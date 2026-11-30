@@ -8,6 +8,7 @@ import {
   createCart,
   fetchCart,
   removeCartLines,
+  updateCartAttributes,
   updateCartDiscountCodes,
   updateCartCountry,
   updateCartLines,
@@ -17,6 +18,7 @@ import { DEFAULT_SHIP_COUNTRY, parseShipCountry, SHIP_COUNTRY_COOKIE } from "@/l
 import { getShippingCountries } from "@/lib/shopify/shipping-rates";
 import type { Cart } from "@/lib/shopify/types";
 import { CART_COOKIE, DISCOUNT_COOKIE } from "@/lib/cart/discount-link";
+import { AI_SOURCE_COOKIE, AI_SOURCE_KEY, aiSourceAttributes } from "@/lib/cart/ai-source";
 
 const COOKIE = CART_COOKIE;
 const ONE_WEEK = 60 * 60 * 24 * 7;
@@ -63,6 +65,22 @@ async function withLinkDiscount(cart: Cart, locale: Locale, ip: string | null, c
   return updateCartDiscountCodes(cart.id, [code], locale, ip, country).catch(() => cart);
 }
 
+/** The AI assistant this visit came from, as cart attributes (lib/cart/ai-source.ts); empty otherwise */
+async function aiAttributes() {
+  return aiSourceAttributes((await cookies()).get(AI_SOURCE_COOKIE)?.value);
+}
+
+/**
+ * A cart from before the visit (cookie of an earlier visit) gets the source once, on the next add.
+ * An existing source is kept (first touch); errors never block adding to the cart.
+ */
+async function withAiSource(cart: Cart, locale: Locale, ip: string | null, country: string): Promise<Cart> {
+  const attributes = await aiAttributes();
+  if (!attributes.length || cart.attributes?.some((a) => a.key === AI_SOURCE_KEY)) return cart;
+  const keep = (cart.attributes ?? []).filter((a) => a.value != null) as { key: string; value: string }[];
+  return updateCartAttributes(cart.id, [...keep, ...attributes], locale, ip, country).catch(() => cart);
+}
+
 export async function getCart(locale: Locale): Promise<Cart | null> {
   const id = await readCartId();
   if (!id) return null;
@@ -83,18 +101,18 @@ export async function addToCart(line: CartLineInput, locale: Locale): Promise<Ca
     let cart: Cart;
     if (id) {
       try {
-        cart = await addCartLines(id, [line], locale, ip, country);
+        cart = await withAiSource(await addCartLines(id, [line], locale, ip, country), locale, ip, country);
       } catch (addError) {
         // Only a cart that no longer exists (expired or checked out) is replaced. Any other failure
         // (sold out, quantity, network) keeps the existing cart and reports the error, so the lines
         // already in it are not lost. If the check itself fails, nothing is replaced either.
         const existing = await fetchCart(id, locale, ip, country);
         if (existing) throw addError;
-        cart = await withLinkDiscount(await createCart([line], locale, ip, country), locale, ip, country);
+        cart = await withLinkDiscount(await createCart([line], locale, ip, country, await aiAttributes()), locale, ip, country);
         await writeCartId(cart.id);
       }
     } else {
-      cart = await withLinkDiscount(await createCart([line], locale, ip, country), locale, ip, country);
+      cart = await withLinkDiscount(await createCart([line], locale, ip, country, await aiAttributes()), locale, ip, country);
       await writeCartId(cart.id);
     }
     return { cart };

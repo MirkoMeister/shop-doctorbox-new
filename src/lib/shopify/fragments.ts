@@ -249,6 +249,10 @@ export const CART_FRAGMENT = /* GraphQL */ `
   fragment CartFields on Cart {
     id
     checkoutUrl
+    attributes {
+      key
+      value
+    }
     buyerIdentity {
       countryCode
     }
