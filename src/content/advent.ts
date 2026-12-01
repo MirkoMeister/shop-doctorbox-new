@@ -54,14 +54,24 @@ export type DoorSize = "one" | "wide" | "tall" | "big";
 
 export const adventCode = (day: number) => `ADVENT${String(day).padStart(2, "0")}`;
 
+/** Today's date in Berlin as "YYYY-MM-DD". */
+export function berlinDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** Today's day of December in Berlin: 0 before 1 December, 25 after Christmas Eve (campaign over). */
 export function adventToday(now = new Date()): number {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const [y, m, d] = [get("year"), get("month"), get("day")];
+  const [y, m, d] = berlinDate(now).split("-").map(Number);
   if (y < ADVENT.year || (y === ADVENT.year && m < 12)) return 0;
   if (y > ADVENT.year || d > 24) return 25;
   return d;
+}
+
+/** Advent price of a regular price ("29.99" → "23.99"), in whole cents, as Shopify applies a percentage. */
+export function adventPrice(amount: string): string {
+  const cents = Math.round(parseFloat(amount) * 100);
+  const deal = Math.round((cents * (100 - ADVENT.percent)) / 100);
+  return (deal / 100).toFixed(2);
 }
 
 export type AdventCopy = {

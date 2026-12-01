@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AdventCalendar, type AdventDoor } from "@/components/promo/AdventCalendar";
 import { Highlight } from "@/components/ui/Highlight";
 import { ArrowRight } from "@/components/ui/Icons";
-import { ADVENT, adventCode, adventCopy, adventToday } from "@/content/advent";
+import { ADVENT, adventCode, adventCopy, adventPrice, adventToday } from "@/content/advent";
 import { formatMoney, shopifyImage } from "@/lib/format";
 import { localeHref } from "@/lib/i18n/config";
 import { resolveLocale } from "@/lib/locale-params";
@@ -39,7 +39,7 @@ export default async function AdventPage({ params, searchParams }: Props) {
     const p = all.find((x) => x.handle === handle);
     if (!p) return { day, size, state };
     const price = p.priceRange.minVariantPrice;
-    const deal = (parseFloat(price.amount) * (1 - ADVENT.percent / 100)).toFixed(2);
+    const deal = adventPrice(price.amount);
     const saved = (parseFloat(price.amount) - parseFloat(deal)).toFixed(2);
     const code = adventCode(day);
     return {
