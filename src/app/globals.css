@@ -656,3 +656,243 @@ html[data-assistant-open] [class*="kl-teaser-"] {
     transition: none;
   }
 }
+
+/* Advent calendar (/pages/adventskalender): doors swing open on a left hinge */
+@layer components {
+  .advent-board {
+    grid-auto-rows: 7.25rem;
+  }
+  @media (min-width: 640px) {
+    .advent-board {
+      grid-auto-rows: 9rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .advent-board {
+      grid-auto-rows: 10rem;
+    }
+  }
+  .advent-frame {
+    position: relative;
+    perspective: 1200px;
+    border-radius: 18px;
+  }
+  .advent-inside {
+    overflow: hidden;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: inset 0 3px 14px rgba(10, 58, 35, 0.22);
+  }
+  .advent-inside:focus-visible {
+    outline: 3px solid var(--color-turquoise);
+    outline-offset: 3px;
+  }
+  .advent-door {
+    z-index: 1;
+    border-radius: 18px;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    transition: transform 1s cubic-bezier(0.34, 1.32, 0.45, 1);
+    cursor: pointer;
+  }
+  .advent-door:focus-visible {
+    outline: 3px solid var(--color-turquoise);
+    outline-offset: 3px;
+  }
+  .advent-door[data-open] {
+    transform: rotateY(-112deg);
+    pointer-events: none;
+  }
+  .advent-door[data-instant] {
+    transition: none;
+  }
+  .advent-door:not([data-open]):hover {
+    transform: rotateY(-9deg);
+  }
+  .advent-door[data-shake] {
+    animation: advent-shake 0.5s ease-in-out;
+  }
+  .advent-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .advent-front {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.75rem;
+    box-shadow: 0 1px 2px rgba(18, 33, 55, 0.08), 0 10px 24px -14px rgba(10, 58, 35, 0.5);
+  }
+  /* perforation, like the cut edge of a printed calendar door */
+  .advent-front::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1.5px dashed currentColor;
+    border-radius: 13px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .advent-number {
+    align-self: flex-end;
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .advent-knob {
+    position: absolute;
+    right: 0.7rem;
+    top: 50%;
+    width: 6px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: 0.4;
+  }
+  .advent-today-tag {
+    position: absolute;
+    left: 50%;
+    top: 0.6rem;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--color-soft);
+    color: var(--color-moss);
+    padding: 0.1rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .advent-back {
+    transform: rotateY(180deg);
+    background: repeating-linear-gradient(135deg, var(--color-soft) 0 8px, var(--color-soft-deep) 8px 16px);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .advent-frame[data-today] .advent-door:not([data-open]) .advent-front {
+    animation: advent-glow 2.4s ease-in-out infinite;
+  }
+  .advent-reveal {
+    animation: advent-reveal 0.7s 0.3s cubic-bezier(0.34, 1.4, 0.5, 1) backwards;
+  }
+  .advent-spark {
+    opacity: 0;
+    margin: -0.5rem 0 0 -0.5rem;
+    animation: advent-spark 0.9s var(--delay, 300ms) ease-out;
+  }
+  .advent-dialog[open] {
+    animation: advent-pop 0.35s cubic-bezier(0.34, 1.4, 0.5, 1);
+  }
+  .advent-dialog::backdrop {
+    backdrop-filter: blur(2px);
+  }
+}
+
+@keyframes advent-shake {
+  0%,
+  100% {
+    transform: rotateY(0);
+  }
+  20% {
+    transform: rotateY(-14deg);
+  }
+  40% {
+    transform: rotateY(-4deg);
+  }
+  60% {
+    transform: rotateY(-10deg);
+  }
+  80% {
+    transform: rotateY(-2deg);
+  }
+}
+@keyframes advent-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(236, 211, 168, 0), 0 10px 24px -14px rgba(10, 58, 35, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(236, 211, 168, 0.85), 0 10px 24px -14px rgba(10, 58, 35, 0.5);
+  }
+}
+@keyframes advent-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes advent-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.2);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-3.2rem) scale(1);
+  }
+}
+@keyframes advent-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .advent-door,
+  .advent-door:not([data-open]):hover {
+    transition: none;
+    transform: none;
+  }
+  .advent-door[data-open] {
+    opacity: 0;
+    transform: none;
+  }
+  .advent-door[data-shake],
+  .advent-frame[data-today] .advent-door:not([data-open]) .advent-front,
+  .advent-reveal,
+  .advent-spark,
+  .advent-dialog[open] {
+    animation: none;
+  }
+}
+/* quiet starry night behind the advent calendar */
+.advent-hero {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(236, 211, 168, 0.55) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 70% 60%, rgba(247, 241, 233, 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 45% 85%, rgba(203, 223, 198, 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(ellipse at 50% 0%, rgba(14, 131, 75, 0.35), transparent 60%);
+  background-size: 173px 151px, 229px 197px, 131px 263px, 100% 100%;
+}
+.advent-mini-today {
+  animation: advent-glow 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .advent-mini-today {
+    animation: none;
+  }
+}
+/* hero advent door: swings ajar on hover/focus to show the discount behind it */
+.hero-door:hover .advent-door,
+.hero-door:focus-visible .advent-door {
+  transform: rotateY(-42deg);
+}
+.hero-door:focus-visible {
+  outline: none;
+}
+.hero-door:focus-visible .advent-frame {
+  outline: 3px solid var(--color-turquoise);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-door:hover .advent-door,
+  .hero-door:focus-visible .advent-door {
+    transform: none;
+    opacity: 0.15;
+  }
+}

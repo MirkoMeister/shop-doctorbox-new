@@ -1,3 +1,4 @@
+import { ADVENT, adventCode, adventCopy, adventToday } from "@/content/advent";
 import { BLACKFRIDAY, blackFridayActive, blackFridayCopy, blackFridayHandles } from "@/content/blackfriday";
 import { HALLOWEEN, halloweenActive, halloweenCopy } from "@/content/halloween";
 import { MOVEMBER, movemberActive, movemberCopy, movemberHandles } from "@/content/movember";
@@ -7,6 +8,12 @@ import type { Locale } from "@/lib/i18n/config";
 export type ActiveCampaign = { key: string; code: string; percent: number; page: string; bar: string; barCta: string; emoji: string; until: string; handles?: string[] };
 
 export function activeCampaign(locale: Locale, now = new Date()): ActiveCampaign | null {
+  // advent calendar: today's door, its code and its one product (1 to 24 December)
+  const day = adventToday(now);
+  if (day >= 1 && day <= 24) {
+    const t = adventCopy(locale);
+    return { key: "advent", code: adventCode(day), percent: ADVENT.percent, page: ADVENT.page, bar: t.bar.replace("{n}", String(day)), barCta: t.barCta, emoji: "🎄", until: t.until, handles: [ADVENT.doors[day]] };
+  }
   if (halloweenActive(now)) {
     const t = halloweenCopy(locale);
     return { key: "halloween", code: HALLOWEEN.code, percent: HALLOWEEN.percent, page: HALLOWEEN.page, bar: t.bar, barCta: t.barCta, emoji: "🎃", until: locale === "en" ? "31 October" : "31. Oktober" };

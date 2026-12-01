@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AdventTeaser } from "@/components/home/AdventTeaser";
 import { Hero } from "@/components/home/Hero";
+import { adventToday } from "@/content/advent";
 import {
   BlogTeasers,
   CategoryField,
@@ -80,8 +82,10 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <>
-      <Hero locale={locale} dict={dict} rating={rating} />
+      <Hero locale={locale} dict={dict} rating={rating} adventDay={adventToday()} />
       <CategoryField collections={collections} locale={locale} dict={dict} />
+      {/* after the category card: that card overlaps the hero on purpose */}
+      <AdventTeaser locale={locale} today={adventToday()} />
       <StiSpotlight products={allProducts} locale={locale} dict={dict} />
 
       {tassoProducts.length > 0 && (

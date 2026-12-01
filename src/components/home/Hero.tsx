@@ -6,6 +6,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { HeroSearch } from "@/components/search/HeroSearch";
 import { Highlight } from "@/components/ui/Highlight";
 import { CheckIcon } from "@/components/ui/Icons";
+import { HeroAdventDoor } from "@/components/home/HeroAdventDoor";
 
 /**
  * Hero with the intelligent search as the central element.
@@ -19,10 +20,13 @@ export function Hero({
   locale,
   dict,
   rating,
+  adventDay = 0,
 }: {
   locale: Locale;
   dict: Dictionary;
   rating: { value: number; count: number } | null;
+  /** day of the advent calendar (1 to 24) to show today's door; 0 for none */
+  adventDay?: number;
 }) {
   const photo = hasPhoto();
 
@@ -94,6 +98,14 @@ export function Hero({
               </span>
             </p>
           )}
+
+          <div className="rise rise-3 mt-8 lg:hidden">
+            <HeroAdventDoor locale={locale} today={adventDay} compact />
+          </div>
+        </div>
+
+        <div className="rise rise-3 absolute inset-y-0 right-8 hidden items-center lg:flex xl:right-16">
+          <HeroAdventDoor locale={locale} today={adventDay} />
         </div>
       </div>
     </section>
