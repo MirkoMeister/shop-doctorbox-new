@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AdventCopy, DoorSize } from "@/content/advent";
+import { CheckIcon } from "@/components/ui/Icons";
 import { AdventSymbol, Sparkle } from "./AdventSymbols";
 
 export type AdventDoor = {
@@ -26,7 +27,7 @@ export type AdventDoor = {
 type Copy = Pick<
   AdventCopy,
   | "doorLabel" | "doorLocked" | "doorToday" | "doorPast" | "lockedMessage" | "lockedTomorrow" | "today" | "instead" | "withCode"
-  | "save" | "cta" | "ctaPast" | "codeLabel" | "dealNote" | "pastNote" | "close" | "unavailable"
+  | "save" | "cta" | "ctaPast" | "codeLabel" | "dealNote" | "pastNote" | "close" | "unavailable" | "copyCode" | "copied"
 >;
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -279,10 +280,7 @@ function DealDialog({ door, symbol, onClose, copy }: { door: AdventDoor | null; 
                   </s>
                 </p>
                 <p className="mt-1 text-sm font-medium text-moss">{fill(copy.save, { amount: d.saved })}</p>
-                <p className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-okker bg-okker/15 px-3 py-1.5 text-sm">
-                  <span className="text-ink-muted">{copy.codeLabel}</span>
-                  <span className="font-semibold tracking-[0.1em] text-moss">{d.code}</span>
-                </p>
+                <CodeChip code={d.code} copy={copy} />
                 {d.available ? (
                   <a href={d.href} className="btn btn-primary mt-5 w-full justify-center">
                     {copy.cta}
@@ -306,5 +304,37 @@ function DealDialog({ door, symbol, onClose, copy }: { door: AdventDoor | null; 
         </div>
       )}
     </dialog>
+  );
+}
+
+/** the day's code with a one-tap copy; where the clipboard is blocked (no HTTPS), the code gets selected instead */
+function CodeChip({ code, copy }: { code: string; copy: Copy }) {
+  const [done, setDone] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  async function onCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setDone(true);
+      setTimeout(() => setDone(false), 2500);
+    } catch {
+      if (ref.current) window.getSelection()?.selectAllChildren(ref.current);
+    }
+  }
+  return (
+    <p className="mt-4 inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-dashed border-okker bg-okker/15 py-1.5 pl-3 pr-1.5 text-sm">
+      <span className="text-ink-muted">{copy.codeLabel}</span>
+      <span ref={ref} className="select-all font-semibold tracking-[0.1em] text-moss">
+        {code}
+      </span>
+      <button type="button" onClick={onCopy} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-okker px-3 text-sm font-semibold text-moss transition-colors hover:bg-okker/80" aria-live="polite">
+        {done ? (
+          <>
+            <CheckIcon width={14} height={14} /> {copy.copied}
+          </>
+        ) : (
+          copy.copyCode
+        )}
+      </button>
+    </p>
   );
 }

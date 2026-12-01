@@ -90,6 +90,8 @@ export type AdventCopy = {
   cta: string;
   ctaPast: string;
   codeLabel: string;
+  copyCode: string;
+  copied: string;
   dealNote: string;
   pastNote: string;
   close: string;
@@ -134,6 +136,8 @@ const de: AdventCopy = {
   cta: "Zum Test mit 20 % Rabatt",
   ctaPast: "Test ansehen",
   codeLabel: "Code",
+  copyCode: "Kopieren",
+  copied: "Kopiert",
   dealNote: "Gilt nur heute bis 23:59 Uhr. Der Rabatt wird automatisch im Warenkorb abgezogen.",
   pastNote: "Dieses Türchen war am {n}. Dezember dran. Den Test gibt es weiterhin zum regulären Preis.",
   close: "Schließen",
@@ -182,6 +186,8 @@ const en: AdventCopy = {
   cta: "Get the test at 20% off",
   ctaPast: "See the test",
   codeLabel: "Code",
+  copyCode: "Copy",
+  copied: "Copied",
   dealNote: "Valid today only, until 23:59. The discount is taken off automatically in the cart.",
   pastNote: "This door opened on {n} December. The test is still available at the regular price.",
   close: "Close",
