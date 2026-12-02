@@ -12,6 +12,11 @@ import { faqJsonLd, JsonLd } from "@/lib/seo";
 import type { ProductCard } from "@/lib/shopify/types";
 
 const shortTitle = (t: string) => t.replace(/\s+[-|–]\s+.*$/, "").trim();
+/** keeps the target group of gendered variants ("STI Complete Trio | Für Frauen" → "STI Complete Trio für Frauen") */
+const pickTitle = (t: string) => {
+  const group = /\|\s*(f(ü|o)r\s+.+)$/i.exec(t)?.[1];
+  return group ? `${shortTitle(t)} ${group.charAt(0).toLowerCase()}${group.slice(1)}` : shortTitle(t);
+};
 
 /**
  * Sexual-health landing blocks for the collection page: a situation picker that maps
@@ -22,7 +27,12 @@ export function StiSituations({ products, locale, dict }: { products: ProductCar
   const t = stiCopy(locale);
   const byHandle = new Map(products.map((p) => [p.handle, p]));
   const situations = t.situations
-    .map((s) => ({ ...s, items: s.products.map((h) => byHandle.get(h)).filter((p): p is ProductCard => Boolean(p)) }))
+    .map((s) => ({
+      ...s,
+      items: s.products
+        .map((h, i) => ({ product: byHandle.get(h), label: s.labels?.[i] || "" }))
+        .filter((x): x is { product: ProductCard; label: string } => Boolean(x.product)),
+    }))
     .filter((s) => s.items.length > 0);
   if (!situations.length) return null;
 
@@ -48,7 +58,7 @@ export function StiSituations({ products, locale, dict }: { products: ProductCar
               </p>
             )}
             <ul className="mt-5 grid gap-2.5">
-              {s.items.map((p, i) => (
+              {s.items.map(({ product: p, label }, i) => (
                 <li key={p.id}>
                   <Link
                     href={localeHref(locale, `/products/${p.handle}`)}
@@ -61,9 +71,9 @@ export function StiSituations({ products, locale, dict }: { products: ProductCar
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-green">
-                        {i === 0 ? t.recommended : t.alternative}
+                        {label || (i === 0 ? t.recommended : t.alternative)}
                       </span>
-                      <span className="block font-semibold leading-snug">{shortTitle(p.title)}</span>
+                      <span className="block font-semibold leading-snug">{pickTitle(p.title)}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
                         <span className="inline-flex items-center gap-1">
                           <CheckIcon width={12} height={12} className="text-green" />

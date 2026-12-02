@@ -10,6 +10,7 @@ import { localeHref, type Locale } from "@/lib/i18n/config";
 import { fill, type Dictionary } from "@/lib/i18n/dictionaries";
 import { sampleMaterials } from "@/lib/shopify/reshape";
 import type { ProductCard } from "@/lib/shopify/types";
+import type { CompareFeature } from "@/content/sti-landing";
 
 const MAX_PRODUCTS = 6;
 const PREVIEW_ROWS = 10;
@@ -18,9 +19,9 @@ const shortTitle = (t: string) => t.replace(/\s+[-|–]\s+.*$/, "").trim();
 
 /**
  * Values × tests matrix for a collection, laid out like a pricing table:
- * quiet row lines, plain green ticks, one highlighted column (the most-reviewed test).
- * Only tests that share at least one value with another test are compared; columns
- * form a ladder from fewest to most values.
+ * quiet row lines, plain green ticks, the best seller (most-reviewed test) highlighted and first,
+ * then an optional featured test, then the rest as a ladder from fewest to most values.
+ * Only tests that share at least one value with another test are compared.
  */
 export function CompareTable({
   products,
@@ -32,6 +33,7 @@ export function CompareTable({
   className = "mt-16",
   fixed = false,
   mobileCards = false,
+  feature,
 }: {
   products: ProductCard[];
   locale: Locale;
@@ -44,6 +46,8 @@ export function CompareTable({
   fixed?: boolean;
   /** below md: one swipeable card per test instead of the wide table */
   mobileCards?: boolean;
+  /** a second highlighted column (okker), e.g. the bundle with the most samples */
+  feature?: CompareFeature;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [active, setActive] = useState(0);
@@ -59,15 +63,25 @@ export function CompareTable({
   if (cols.length < 2) return null;
 
   const star = cols.reduce((best, p) => (p.ratingCount > best.ratingCount ? p : best), cols[0]);
+  const featured = feature ? cols.find((p) => p.id !== star.id && feature.handles.includes(p.handle)) : undefined;
+  const isFeat = (p: ProductCard) => p.id === featured?.id;
+  // saving against buying the parts one by one; shown only when every part is in the catalogue and it is a real saving
+  const partPrices = feature?.parts.map((h) => products.find((p) => p.handle === h)?.priceRange.minVariantPrice.amount);
+  const saving =
+    featured && partPrices?.every(Boolean)
+      ? partPrices.reduce((sum, a) => sum + Math.round(parseFloat(a!) * 100), 0) - Math.round(parseFloat(featured.priceRange.minVariantPrice.amount) * 100)
+      : 0;
+  const savingText =
+    feature && saving > 0 ? fill(feature.save, { amount: formatMoney({ amount: (saving / 100).toFixed(2), currencyCode: featured!.priceRange.minVariantPrice.currencyCode }, locale) }) : null;
   const counts = new Map<string, number>();
   for (const p of cols) for (const b of p.biomarkers) counts.set(b, (counts.get(b) ?? 0) + 1);
   const rows = Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale))
     .map(([v]) => v);
   const shown = expanded ? rows : rows.slice(0, PREVIEW_ROWS);
-  // cards on mobile: the best seller first, then the ladder
-  const cardCols = [star, ...cols.filter((p) => p.id !== star.id)];
-  const hl = (p: ProductCard) => (p.id === star.id ? "bg-lind/30" : "");
+  // best seller first, then the featured test, then the ladder (cards and table alike)
+  const cardCols = [star, ...(featured ? [featured] : []), ...cols.filter((p) => p.id !== star.id && !isFeat(p))];
+  const hl = (p: ProductCard) => (p.id === star.id ? "bg-lind/30" : isFeat(p) ? "bg-okker/20" : "");
 
   return (
     <section id={id} className={`${className} scroll-mt-24`} aria-labelledby="compare-title">
@@ -95,10 +109,14 @@ export function CompareTable({
           >
             {cardCols.map((p) => {
               const isStar = p.id === star.id;
+              const feat = isFeat(p);
               return (
-                <li key={p.id} className={`relative flex w-[82%] shrink-0 snap-center flex-col rounded-[var(--radius-card)] border p-5 shadow-card ${isStar ? "border-green/40 bg-lind/30" : "border-line/70 bg-white"}`}>
+                <li key={p.id} className={`relative flex w-[82%] shrink-0 snap-center flex-col rounded-[var(--radius-card)] border p-5 shadow-card ${isStar ? "border-green/40 bg-lind/30" : feat ? "border-okker bg-okker/20" : "border-line/70 bg-white"}`}>
                   {isStar && (
                     <span className="absolute -top-2.5 left-5 rounded-full bg-moss px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-soft">{t.bestseller}</span>
+                  )}
+                  {feat && feature && (
+                    <span className="absolute -top-2.5 left-5 rounded-full bg-okker px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-moss">{feature.badge}</span>
                   )}
                   <div className="flex items-center gap-3">
                     <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
@@ -110,6 +128,12 @@ export function CompareTable({
                         <span className="text-lg font-semibold tabular-nums text-green">{formatMoney(p.priceRange.minVariantPrice, locale)}</span>
                         <span className="text-xs text-ink-muted">{fill(dict.product.valuesCount, { n: p.biomarkers.length })}</span>
                       </p>
+                      {feat && feature && (
+                        <p className="mt-0.5 text-xs font-medium text-moss">
+                          {feature.note}
+                          {savingText && <span className="block text-green">{savingText}</span>}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <p className="mt-3 text-xs text-ink-muted">
@@ -131,7 +155,7 @@ export function CompareTable({
                       );
                     })}
                   </ul>
-                  <Link href={localeHref(locale, `/products/${p.handle}`)} className={`btn mt-4 w-full ${isStar ? "btn-primary" : "btn-secondary"}`}>
+                  <Link href={localeHref(locale, `/products/${p.handle}`)} className={`btn mt-4 w-full ${isStar || feat ? "btn-primary" : "btn-secondary"}`}>
                     {dict.guide.toTest}
                   </Link>
                 </li>
@@ -163,11 +187,16 @@ export function CompareTable({
               <th scope="col" className="sticky left-0 z-10 w-[12rem] min-w-[10rem] bg-white px-5 pb-4 pt-6 text-left align-bottom text-xs font-medium uppercase tracking-[0.14em] text-ink-muted">
                 {t.compareValue}
               </th>
-              {cols.map((p) => (
-                <th key={p.id} scope="col" className={`relative px-3 pb-4 pt-6 text-center align-bottom font-normal ${p.id === star.id ? "rounded-t-2xl bg-lind/30" : ""}`}>
+              {cardCols.map((p) => (
+                <th key={p.id} scope="col" className={`relative px-3 pb-4 pt-6 text-center align-bottom font-normal ${p.id === star.id ? "rounded-t-2xl bg-lind/30" : isFeat(p) ? "rounded-t-2xl bg-okker/20" : ""}`}>
                   {p.id === star.id && (
                     <span className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-moss px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-soft">
                       {t.bestseller}
+                    </span>
+                  )}
+                  {isFeat(p) && feature && (
+                    <span className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-okker px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-moss">
+                      {feature.badge}
                     </span>
                   )}
                   <Link href={localeHref(locale, `/products/${p.handle}`)} className="group inline-flex flex-col items-center hover:text-green">
@@ -178,6 +207,12 @@ export function CompareTable({
                   </Link>
                   <span className="mt-1 block text-lg font-semibold tabular-nums text-green">{formatMoney(p.priceRange.minVariantPrice, locale)}</span>
                   <span className="block text-xs text-ink-muted">{fill(dict.product.valuesCount, { n: p.biomarkers.length })}</span>
+                  {isFeat(p) && feature && (
+                    <span className="mt-1.5 block text-xs font-medium leading-snug text-moss">
+                      {feature.note}
+                      {savingText && <span className="block text-green">{savingText}</span>}
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>
@@ -187,7 +222,7 @@ export function CompareTable({
               <th scope="row" className="sticky left-0 z-10 bg-white px-5 py-3 text-left text-xs font-medium uppercase tracking-[0.12em] text-ink-muted">
                 {dict.product.sampleMaterial}
               </th>
-              {cols.map((p) => (
+              {cardCols.map((p) => (
                 <td key={p.id} className={`px-3 py-3 text-center text-xs text-ink-muted ${hl(p)}`}>
                   {sampleMaterials(p.sampleMaterial)[0] ?? "–"}
                 </td>
@@ -198,7 +233,7 @@ export function CompareTable({
                 <th scope="row" className="sticky left-0 z-10 bg-white px-5 py-3 text-left font-medium leading-snug">
                   {value}
                 </th>
-                {cols.map((p) => {
+                {cardCols.map((p) => {
                   const has = p.biomarkers.includes(value);
                   return (
                     <td key={p.id} className={`px-3 py-3 text-center ${hl(p)}`}>
@@ -219,11 +254,11 @@ export function CompareTable({
           <tfoot>
             <tr className="border-t border-line/70">
               <td className="sticky left-0 z-10 bg-white px-5 py-4" />
-              {cols.map((p) => (
-                <td key={p.id} className={`px-3 py-4 text-center ${p.id === star.id ? "rounded-b-2xl bg-lind/30" : ""}`}>
+              {cardCols.map((p) => (
+                <td key={p.id} className={`px-3 py-4 text-center ${p.id === star.id ? "rounded-b-2xl bg-lind/30" : isFeat(p) ? "rounded-b-2xl bg-okker/20" : ""}`}>
                   <Link
                     href={localeHref(locale, `/products/${p.handle}`)}
-                    className={`btn btn-sm !h-9 !min-h-0 !px-4 !text-[0.7rem] ${p.id === star.id ? "btn-primary" : "btn-secondary"}`}
+                    className={`btn btn-sm !h-9 !min-h-0 !px-4 !text-[0.7rem] ${p.id === star.id || isFeat(p) ? "btn-primary" : "btn-secondary"}`}
                   >
                     {dict.guide.toTest}
                   </Link>

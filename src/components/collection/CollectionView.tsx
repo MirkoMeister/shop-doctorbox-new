@@ -141,7 +141,7 @@ export function CollectionView({
         {/* Sexual health: pathogen comparison right under the hero, then the situation picker, before the grid */}
         {sti && (
           <>
-            <CompareTable products={products} locale={locale} dict={dict} id="vergleich" title={sti.compareTitle} text={sti.compareText} className="mt-0" fixed mobileCards />
+            <CompareTable products={products} locale={locale} dict={dict} id="vergleich" title={sti.compareTitle} text={sti.compareText} feature={sti.compareFeature} className="mt-0" fixed mobileCards />
             <StiSituations products={products} locale={locale} dict={dict} />
             <StiWindows locale={locale} />
             <div className="mt-16" />

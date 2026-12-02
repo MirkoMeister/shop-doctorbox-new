@@ -14,6 +14,8 @@ export type StiSituation = {
   text: string;
   /** primary recommendation first, then an alternative */
   products: string[];
+  /** label per product instead of "Unsere Empfehlung" / "Alternative" (empty entry: default) */
+  labels?: string[];
   note?: string;
   question: string;
 };
@@ -29,6 +31,8 @@ export type StiCopy = {
   askMira: string;
   compareTitle: string;
   compareText: string;
+  /** second highlighted column in the compare table: the bundle with the most samples */
+  compareFeature: CompareFeature;
   windowTitle: string;
   windowText: string;
   windows: { what: string; when: string }[];
@@ -48,6 +52,16 @@ export type StiCopy = {
   };
 };
 
+export type CompareFeature = {
+  /** products that get the highlight (whichever is in the table) */
+  handles: string[];
+  badge: string;
+  note: string;
+  /** "{amount} günstiger als einzeln"; the amount is the sum of `parts` minus the bundle price */
+  save: string;
+  parts: string[];
+};
+
 export const STI_LADDER = ["sti-test-1", "sti-standard-5", "sti-pro-10"];
 
 const de: StiCopy = {
@@ -65,8 +79,9 @@ const de: StiCopy = {
     {
       key: "contact",
       title: "Nach ungeschütztem Kontakt",
-      text: "Ein Risiko-Kontakt liegt hinter dir. Der Pro-Test prüft zehn Erreger auf einmal. Wichtig ist der richtige Zeitpunkt, siehe unten.",
-      products: ["sti-pro-10", "sti-standard-5"],
+      text: "Ein Risiko-Kontakt liegt hinter dir. Der Pro-Test prüft zehn Erreger auf einmal. Hattest du Analverkehr, nimm den Complete Trio: Er ergänzt den Pro-Test um einen Rektalabstrich, denn eine Infektion im Enddarm zeigt eine Urin- oder Vaginalprobe oft nicht. Wichtig ist der richtige Zeitpunkt, siehe unten.",
+      products: ["sti-pro-10", "sti-complete-trio-fur-frauen", "sti-complete-trio-fur-manner"],
+      labels: ["", "Nach Analverkehr", "Nach Analverkehr"],
       note: "Liegt der Kontakt weniger als 48 Stunden zurück und bestand ein HIV-Risiko, geh sofort in eine Notaufnahme oder HIV-Schwerpunktpraxis (PEP).",
       question: "Ich hatte vor kurzem ungeschützten Sex. Welcher Test und ab wann?",
     },
@@ -91,6 +106,13 @@ const de: StiCopy = {
   askMira: "Meine Situation ist anders, Mira fragen",
   compareTitle: "Welcher Test prüft [[welche Erreger]]?",
   compareText: "Alle STI-Tests nebeneinander: vom Basis-Test bis zum Complete Trio mit zehn Erregern.",
+  compareFeature: {
+    handles: ["sti-complete-trio-fur-manner", "sti-complete-trio-fur-frauen"],
+    badge: "Umfangreichster Test",
+    note: "STI Pro + Rektalabstrich",
+    save: "{amount} günstiger als einzeln",
+    parts: ["sti-pro-10", "sti-test-1"],
+  },
   windowTitle: "Ab wann ist ein Test [[aussagekräftig]]?",
   windowText: "Erreger brauchen Zeit, bis sie nachweisbar sind. Testest du zu früh, kann ein negatives Ergebnis trügen.",
   windows: [
@@ -160,8 +182,9 @@ const en: StiCopy = {
     {
       key: "contact",
       title: "After unprotected contact",
-      text: "A risk contact is behind you. The Pro test checks ten pathogens at once. Timing matters, see below.",
-      products: ["sti-pro-10", "sti-standard-5"],
+      text: "A risk contact is behind you. The Pro test checks ten pathogens at once. If you had anal sex, take the Complete Trio: it adds a rectal swab to the Pro test, because a urine or vaginal sample often misses an infection in the rectum. Timing matters, see below.",
+      products: ["sti-pro-10", "sti-complete-trio-fur-frauen", "sti-complete-trio-fur-manner"],
+      labels: ["", "After anal sex", "After anal sex"],
       note: "If the contact was less than 48 hours ago and there was an HIV risk, go to an emergency department or HIV clinic right away (PEP).",
       question: "I recently had unprotected sex. Which test and from when?",
     },
@@ -186,6 +209,13 @@ const en: StiCopy = {
   askMira: "My situation is different, ask Mira",
   compareTitle: "Which test checks [[which pathogens]]?",
   compareText: "All STI tests side by side: from the basic test to the Complete Trio with ten pathogens.",
+  compareFeature: {
+    handles: ["sti-complete-trio-fur-manner", "sti-complete-trio-fur-frauen"],
+    badge: "Most comprehensive",
+    note: "STI Pro + rectal swab",
+    save: "{amount} less than buying separately",
+    parts: ["sti-pro-10", "sti-test-1"],
+  },
   windowTitle: "From when is a test [[reliable]]?",
   windowText: "Pathogens need time to become detectable. Test too early and a negative result can be misleading.",
   windows: [
