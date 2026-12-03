@@ -53,6 +53,7 @@ const GROUP = {
   rectal: { de: "Rektalabstrich", en: "Rectal swab" },
   vaginal: { de: "Vaginalabstrich", en: "Vaginal swab" },
   shipping: { de: "Versand", en: "Shipping" },
+  capillary: { de: "Kapillarblut aus der Fingerkuppe", en: "Capillary blood from the fingertip" },
 };
 
 /** Parts that are in several kits */
@@ -148,6 +149,37 @@ const RECTAL_PARTS: IfuComponent[] = [
   },
   { name: "Leerröhrchen 12 × 80 mm", manufacturer: "Copan Italia S.p.A.", marking: "sonstiges Produkt (Zubehör)", ifu: { required: false } },
 ];
+
+/** Urine set: Aptima transport tube and Safe2Pcanter cup (STI kits, KKH) */
+const URINE_PARTS: IfuComponent[] = [
+  {
+    name: "Aptima™ Urinprobenentnahmekit, Best.-Nr. 301040",
+    manufacturer: "Hologic, Inc., USA; EU-Bev.: Hologic BV, Belgien",
+    marking: "IVD, CE",
+    usage: "Probentransportröhrchen mit Einwegpipette für die Entnahme und den Transport von Urinproben.",
+    // package insert (IVDR, 2022-05); the one-page collection guide DS-01697-DEU-DE Rev 001 as an extra
+    ifu: { required: true, href: "/ifu/urin/aptima-urin-gebrauchsanweisung-de.pdf", version: "AW-26251-801 Rev. 001" },
+    extra: { href: "/ifu/urin/aptima-urin-entnahmeanleitung-de.pdf", label: { de: "Entnahmeanleitung", en: "Collection guide" } },
+  },
+  {
+    name: "Safe2Pcanter Urinbecher, REF PCAN01",
+    manufacturer: "REAL Digital International Ltd, UK; EU-Bev.: Casus Europe B.V.",
+    marking: "MD, CE",
+    usage: "Urinbecher zur Selbstentnahme einer Urinprobe, zum einmaligen Gebrauch, nicht steril.",
+    // pictorial instructions printed on the cup; RDi technical information sheet TIS-1.0 Issue 4 (2025-12, English)
+    ifu: { required: false, onProduct: true },
+    extra: { href: "/ifu/urin/safe2pcanter-datenblatt-en.pdf", label: { de: "Technisches Datenblatt (englisch)", en: "Technical information sheet" } },
+  },
+];
+
+/** BD Microtainer Z (no additive, red cap) for fingertip blood; covered by BD's chemistry-tube IFU (product "Z (kein Zusatzstoff)") */
+const MICROTAINER_Z: IfuComponent = {
+  name: "BD Microtainer® Z Blutentnahmeröhrchen (kein Zusatzstoff, rote Kappe)",
+  manufacturer: "Becton, Dickinson and Company, USA; EU-Bev.: Becton Dickinson Ireland Ltd.",
+  marking: "IVD, CE",
+  usage: "BD Microtainer® Röhrchen werden verwendet, um kapilläre Blutproben zu sammeln, zu transportieren und aufzubewahren.",
+  ifu: { required: true, href: "/ifu/tasso/bd-microtainer-serum-gebrauchsanweisung-de.pdf", version: "Version 01, 2022-02" },
+};
 
 export const IFUS: Ifu[] = [
   {
@@ -267,24 +299,7 @@ export const IFUS: Ifu[] = [
       {
         title: GROUP.urine,
         components: [
-          {
-            name: "Aptima™ Urinprobenentnahmekit, Best.-Nr. 301040",
-            manufacturer: "Hologic, Inc., USA; EU-Bev.: Hologic BV, Belgien",
-            marking: "IVD, CE",
-            usage: "Probentransportröhrchen mit Einwegpipette für die Entnahme und den Transport von Urinproben.",
-            // package insert (IVDR, 2022-05); the one-page collection guide DS-01697-DEU-DE Rev 001 as an extra
-            ifu: { required: true, href: "/ifu/urin/aptima-urin-gebrauchsanweisung-de.pdf", version: "AW-26251-801 Rev. 001" },
-            extra: { href: "/ifu/urin/aptima-urin-entnahmeanleitung-de.pdf", label: { de: "Entnahmeanleitung", en: "Collection guide" } },
-          },
-          {
-            name: "Safe2Pcanter Urinbecher, REF PCAN01",
-            manufacturer: "REAL Digital International Ltd, UK; EU-Bev.: Casus Europe B.V.",
-            marking: "MD, CE",
-            usage: "Urinbecher zur Selbstentnahme einer Urinprobe, zum einmaligen Gebrauch, nicht steril.",
-            // pictorial instructions printed on the cup; RDi technical information sheet TIS-1.0 Issue 4 (2025-12, English)
-            ifu: { required: false, onProduct: true },
-            extra: { href: "/ifu/urin/safe2pcanter-datenblatt-en.pdf", label: { de: "Technisches Datenblatt (englisch)", en: "Technical information sheet" } },
-          },
+          ...URINE_PARTS,
         ],
       },
       { title: GROUP.dbs, components: DBS_PARTS },
@@ -306,6 +321,32 @@ export const IFUS: Ifu[] = [
     groups: [
       { title: GROUP.dbs, components: DBS_PARTS },
       { title: GROUP.shipping, components: [{ ...VERSANDBEUTEL }] },
+    ],
+  },
+  {
+    slug: "kapillarblut-urin",
+    title: {
+      de: "Anleitung Kapillarblut & Urin (KKH)",
+      en: "Instructions capillary blood & urine (KKH)",
+    },
+    intro: {
+      de: "Für das Probenahme-Set STI Check KKH: Du nimmst ein paar Tropfen Kapillarblut aus der Fingerkuppe in ein kleines Röhrchen und eine Urinprobe. Hier findest du die Gebrauchsanweisungen der Hersteller aller Bestandteile des Sets.",
+      en: "For the STI Check KKH sample collection kit: you collect a few drops of capillary blood from the fingertip into a small tube and a urine sample. Here you find the manufacturers' instructions for use for every part of the kit.",
+    },
+    updated: "2026-12-03",
+    groups: [
+      {
+        title: GROUP.capillary,
+        components: [
+          MICROTAINER_Z,
+          // same lancet IFU as the DBS kit; it covers every Unistik Touch gauge (16G to 30G)
+          { ...DBS_PARTS.find((c) => c.name.startsWith("Unistik"))!, name: "Unistik® Touch Sicherheitslanzette" },
+          SOFT_ZELLIN,
+          DERMAPLAST,
+          DBS_PARTS.find((c) => c.name.startsWith("LEINASAN"))!,
+        ],
+      },
+      { title: GROUP.urine, components: URINE_PARTS },
     ],
   },
 ];
